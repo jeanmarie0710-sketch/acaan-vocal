@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>ACAAN Vocal – Mnemonica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    :root {
+      --bg: #020617;
+      --card-bg: #020617;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --danger: #f97373;
+      --success: #22c55e;
+      --border: #1e293b;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #020617 0, #000 60%);
+      margin: 0;
+      padding: 16px;
+      color: var(--text);
+    }
+
+    .shell {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: linear-gradient(145deg, #020617 0%, #020617 45%, #0b1120 100%);
+      border-radius: 24px;
+      padding: 18px 16px 18px;
+      box-shadow:
+        0 18px 45px rgba(15, 23, 42, 0.9),
+        0 0 0 1px rgba(148, 163, 184, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      color: var(--text-soft);
+    }
+
+    .status {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+    }
+
+    .status span.dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+      background: #f97316;
+    }
+
+    .status.listening span.dot {
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34,197,94,0.9);
+    }
+
+    button {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      cursor: pointer;
+      font-size: 0.95rem;
+      padding: 9px 12px;
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #0b1120;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    button span.icon {
+      font-size: 1.15rem;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .block {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 0.88rem;
+    }
+
+    .block-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+      margin-bottom: 4px;
+    }
+
+    #recognized {
+      font-size: 0.9rem;
+    }
+
+    #feedback {
+      margin-top: 6px;
+      font-size: 0.86rem;
+      min-height: 20px;
+    }
+
+    #feedback.ok { color: var(--success); }
+    #feedback.ko { color: var(--danger); }
+
+    .result-line {
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .result-line span.label {
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="card">
+      <h1>ACAAN Vocal – Mnemonica</h1>
+      <p class="subtitle">
+        Dis ta phrase (ex. <i>« je valide huit de pique à la 35e position »</i>).<br>
+        L’assistant calcule automatiquement la carte de coupe.
+      </p>
+
+      <div id="status" class="status">
+        <span class="dot"></span>
+        Reconnaissance inactive.
+      </div>
+
+      <button id="listenBtn">
+        <span class="icon">🎙️</span>
+        <span>Lancer l’écoute</span>
+      </button>
+
+      <div class="block">
+        <div class="block-title">Phrase reconnue</div>
+        <div id="recognized">–</div>
+
+        <div class="result-line" id="parsedCardLine" style="margin-top:8px;">
+          <span class="label">Carte détectée</span>
+          <span id="parsedCard">–</span>
+        </div>
+
+        <div class="result-line" id="parsedPosLine">
+          <span class="label">Position demandée</span>
+          <span id="parsedPos">–</span>
+        </div>
+
+        <div class="result-line" id="cutCardLine" style="margin-top:10px;">
+          <span class="label">Carte sur laquelle couper</span>
+          <span id="cutCard">–</span>
+        </div>
+      </div>
+
+      <div id="feedback"></div>
+
+      <p class="hint">
+        💡 Astuce : structure tes phrases pour aider la détection, par ex. :<br>
+        <b>« Je valide huit de pique à la 35e position »</b><br>
+        ou <b>« 8 de pique, 35 »</b>.<br>
+        Les nombres avec chiffres (35, 22…) sont les plus fiables.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // --- Mnemonica ---
+    const mnemonica = [
+      "4C","2H","7D","3C","4H","6D","AS","5H","9S","2S",
+      "QH","3D","QC","8H","6S","5S","9H","KC","2D","JH",
+      "3S","8S","6H","10C","5D","KD","2C","3H","8D","5C",
+      "KS","JD","8C","10S","KH","JC","7S","10H","AD","4S",
+      "7H","4D","AC","9C","JS","QD","7C","QS","10D","6C",
+      "AH","9D"
+    ];
+
+    function formatCard(code) {
+      const rank = code.slice(0, code.length - 1);
+      const suit = code.slice(-1);
+      const rankMap = {
+        "A": "As",
+        "J": "Valet",
+        "Q": "Dame",
+        "K": "Roi"
+      };
+      const suitMapSymbol = {
+        "C": "♣",
+        "D": "♦",
+        "H": "♥",
+        "S": "♠"
+      };
+      const rankLabel = rankMap[rank] || rank;
+      const suitLabel = suitMapSymbol[suit] || suit;
+      return `${rankLabel} ${suitLabel} (${code})`;
+    }
+
+    // --- UI elements ---
+    const statusEl      = document.getElementById("status");
+    const listenBtn     = document.getElementById("listenBtn");
+    const recognizedEl  = document.getElementById("recognized");
+    const parsedCardEl  = document.getElementById("parsedCard");
+    const parsedPosEl   = document.getElementById("parsedPos");
+    const cutCardEl     = document.getElementById("cutCard");
+    const feedbackEl    = document.getElementById("feedback");
+
+    function setStatus(text, listening = false) {
+      statusEl.textContent = "";
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      statusEl.appendChild(dot);
+      statusEl.append(" " + text);
+      statusEl.className = "status" + (listening ? " listening" : "");
+    }
+
+    function setFeedback(text, type) {
+      feedbackEl.textContent = text || "";
+      feedbackEl.className = "";
+      if (type) feedbackEl.classList.add(type);
+    }
+
+    // --- Parsing de la phrase reconnue ---
+    function normalizeText(str) {
+      if (!str) return "";
+      let s = str;
+      if (s.normalize) {
+        s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+      return s.toLowerCase();
+    }
+
+    function parseCardFromText(text) {
+      const s = normalizeText(text);
+      const tokens = s.split(/\s+/).filter(Boolean);
+
+      const rankMapFr = {
+        "as": "A",
+        "deux": "2",
+        "trois": "3",
+        "quatre": "4",
+        "cinq": "5",
+        "six": "6",
+        "sept": "7",
+        "huit": "8",
+        "neuf": "9",
+        "dix": "10",
+        "valet": "J",
+        "dame": "Q",
+        "roi": "K"
+      };
+
+      const suitMapFr = {
+        "pique": "S",
+        "piques": "S",
+        "coeur": "H",
+        "coeurs": "H",
+        "cœur": "H",
+        "cœurs": "H",
+        "trefle": "C",
+        "trefles": "C",
+        "trèfle": "C",
+        "trèfles": "C",
+        "carreau": "D",
+        "carreaux": "D"
+      };
+
+      let suitIndex = -1;
+      let suitCode = "";
+
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t in suitMapFr) {
+          suitIndex = i;
+          suitCode = suitMapFr[t];
+          break;
+        }
+      }
+
+      if (suitIndex === -1) {
+        return null;
+      }
+
+      // Cherche le rang avant la couleur
+      let rankCode = "";
+      for (let i = suitIndex - 1; i >= 0; i--) {
+        const t = tokens[i];
+        if (t === "de" || t === "du" || t === "des" || t === "le" || t === "la" || t === "les") {
+          continue;
+        }
+        if (t in rankMapFr) {
+          rankCode = rankMapFr[t];
+          break;
+        }
+      }
+
+      if (!rankCode) {
+        return null;
+      }
+
+      return rankCode + suitCode;
+    }
+
+    function parseNumberFromText(text) {
+      if (!text) return null;
+      // Priorité aux chiffres (35, 22e, 40ème…)
+      const digitMatch = text.match(/\d+/);
+      if (digitMatch) {
+        const n = parseInt(digitMatch[0], 10);
+        if (!Number.isNaN(n)) return n;
+      }
+      // Eventuel fallback : on pourrait ajouter un parseur pour "trente cinq", etc.
+      return null;
+    }
+
+    function computeCutCard(cardCode, position) {
+      const idx = mnemonica.indexOf(cardCode);
+      if (idx === -1) return null;
+      const cardPos = idx + 1;
+      const n = position;
+      const cutPos = ((cardPos - n) % 52 + 52) % 52 + 1;
+      const cutCard = mnemonica[cutPos - 1];
+      return { cutCard, cutPos, cardPos };
+    }
+
+    // --- Speech Recognition ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    let recognition = null;
+
+    if (!SpeechRecognition) {
+      setStatus("Reconnaissance vocale non supportée sur ce navigateur.");
+      listenBtn.disabled = true;
+      setFeedback("Essaie avec Safari sur iPhone (micro activé) pour utiliser ce mode.", "ko");
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = "fr-FR";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        setStatus("Écoute… parle maintenant.", true);
+        setFeedback("", null);
+      };
+
+      recognition.onerror = (event) => {
+        setStatus("Erreur de reconnaissance vocale.");
+        setFeedback("Erreur : " + (event.error || "inconnue"), "ko");
+      };
+
+      recognition.onend = () => {
+        // On repasse en mode inactif visuellement
+        if (!feedbackEl.textContent) {
+          setStatus("Reconnaissance inactive.");
+        }
+      };
+
+      recognition.onresult = (event) => {
+        const result = event.results[0][0];
+        const transcript = result.transcript.trim();
+        recognizedEl.textContent = transcript || "–";
+
+        // Parsing
+        const cardCode = parseCardFromText(transcript);
+        const number = parseNumberFromText(transcript);
+
+        if (!cardCode) {
+          parsedCardEl.textContent = "Carte non détectée.";
+          parsedPosEl.textContent = number ? number : "–";
+          cutCardEl.textContent = "–";
+          setFeedback("Je n’ai pas réussi à détecter clairement la carte.", "ko");
+          return;
+        }
+
+        parsedCardEl.textContent = formatCard(cardCode);
+
+        if (!number || number < 1 || number > 52) {
+          parsedPosEl.textContent = number ? number : "Non détectée";
+          cutCardEl.textContent = "–";
+          setFeedback("Je n’ai pas détecté un nombre entre 1 et 52.", "ko");
+          return;
+        }
+
+        parsedPosEl.textContent = number;
+
+        const res = computeCutCard(cardCode, number);
+        if (!res) {
+          cutCardEl.textContent = "–";
+          setFeedback("Carte non trouvée dans le chapelet (ce qui ne devrait pas arriver).", "ko");
+          return;
+        }
+
+        cutCardEl.textContent =
+          `${formatCard(res.cutCard)} – position ${res.cutPos}`;
+        setFeedback("✅ Calcul effectué. Carte de coupe affichée.", "ok");
+        setStatus("Reconnaissance terminée.");
+      };
+    }
+
+    listenBtn.addEventListener("click", () => {
+      if (!recognition) return;
+      setFeedback("", null);
+      recognition.stop(); // on reset au cas où
+      try {
+        recognition.start();
+      } catch (e) {
+        // Safari peut lancer une erreur si start() est appelé trop vite
+        console.error(e);
+      }
+    });
+  </script>
+</body>
+</html>
