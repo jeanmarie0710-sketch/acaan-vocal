@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>ACAAN – Assistant de coupe</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1120;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 16px;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.96);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    h1 {
+      font-size: 1.3rem;
+      margin-top: 0;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    p {
+      font-size: 0.9rem;
+      line-height: 1.4;
+      margin-top: 0;
+    }
+    label {
+      display: block;
+      margin: 12px 0 4px;
+      font-size: 0.85rem;
+      color: #cbd5f5;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 1px #818cf8;
+    }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: white;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    .result {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      min-height: 48px;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 6px;
+    }
+    .title-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="title-tag">Mode ACAAN – assistant secret</div>
+    <h1>Calcul de coupe (paquet empilé)</h1>
+    <p>
+      Tu connais déjà la <strong>position actuelle</strong> de la carte (Mnemonica, Aronson, etc.).<br />
+      Ce module te donne <strong>combien de cartes couper</strong> pour que cette carte arrive
+      à la <strong>position demandée</strong>.
+    </p>
+
+    <label for="posActuelle">
+      Position actuelle de la carte (1–52)
+    </label>
+    <input id="posActuelle" type="number" min="1" max="52" inputmode="numeric" />
+
+    <label for="posVoulue">
+      Position demandée par le spectateur (1–52)
+    </label>
+    <input id="posVoulue" type="number" min="1" max="52" inputmode="numeric" />
+
+    <button id="btnCalc">Calculer la coupe</button>
+
+    <div class="result" id="result">
+      Entre les deux positions ci-dessus puis appuie sur « Calculer ».
+    </div>
+
+    <p class="hint">
+      Convention : 1 = carte du dessus, 52 = carte du dessous.<br />
+      « Couper X cartes » = prendre les X cartes du dessus et les placer en dessous du paquet.
+    </p>
+  </div>
+
+  <script>
+    function calculerCoupe(posActuelle, posVoulue) {
+      const deckSize = 52;
+
+      let p = parseInt(posActuelle, 10);
+      let n = parseInt(posVoulue, 10);
+
+      if (
+        Number.isNaN(p) ||
+        Number.isNaN(n) ||
+        p < 1 ||
+        p > deckSize ||
+        n < 1 ||
+        n > deckSize
+      ) {
+        return {
+          ok: false,
+          message:
+            "Vérifie les deux positions (entre 1 et 52)."
+        };
+      }
+
+      // On travaille en arithmétique mod 52 :
+      // nouvellePosition ≡ anciennePosition − X (mod 52)
+      // => X ≡ P − N (mod 52)
+      let x = (p - n) % deckSize;
+      if (x < 0) x += deckSize; // on force un résultat positif entre 0 et 51
+
+      if (x === 0) {
+        return {
+          ok: true,
+          x,
+          message:
+            "Aucune coupe nécessaire : laisse le paquet tel qu’il est, la carte est déjà à la bonne position après le deal."
+        };
+      }
+
+      return {
+        ok: true,
+        x,
+        message:
+          "Tu dois couper <strong>" +
+          x +
+          " carte" +
+          (x > 1 ? "s" : "") +
+          "</strong> du dessus, c’est-à-dire prendre les " +
+          x +
+          " premières cartes et les déposer en dessous du paquet."
+      };
+    }
+
+    const btn = document.getElementById("btnCalc");
+    const resDiv = document.getElementById("result");
+    const inputActuelle = document.getElementById("posActuelle");
+    const inputVoulue = document.getElementById("posVoulue");
+
+    btn.addEventListener("click", () => {
+      const r = calculerCoupe(inputActuelle.value, inputVoulue.value);
+      if (!r.ok) {
+        resDiv.innerHTML = r.message;
+        return;
+      }
+      resDiv.innerHTML = r.message;
+    });
+
+    // Petit confort : "Entrée" déclenche le calcul
+    [inputActuelle, inputVoulue].forEach((inp) => {
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          btn.click();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
